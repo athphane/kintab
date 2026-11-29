@@ -123,6 +123,69 @@ async def test_setup_join_commands_payer_and_unauthorized_buttons(service, chat)
     assert "join this tab first" in client.messages[-1].text
 
 
+@pytest.mark.parametrize("payer", ["self", "mention", "reply", "choice"])
+@pytest.mark.parametrize(
+    "command", ["/spent50", "/spent50@KinTabTestBot", "/spentequal", "/spentequal@KinTabTestBot"]
+)
+async def test_spent50_splits_shared_wallets_equally_and_preserves_default(chat, payer, command):
+    client, notifier, handlers = chat
+    service = notifier.service
+    group = await service.ensure_group(-123, "Household")
+    gid = group["id"]
+    a = await service.join(gid, 11, "Aishath", "aishath")
+    b = await service.join(gid, 22, "Ibrahim", "ibrahim")
+    await service.add_guest(gid, 11, "Fathimath", b["wallet_id"])
+    reply = Message(client, -123, user_id=22) if payer == "reply" else None
+    suffix = {"mention": " @ibrahim", "choice": " @unknown"}.get(payer, "")
+    message = Message(client, -123, f"{command} 900.01 groceries{suffix}", message_id=10, reply=reply)
+    await handlers.command(client, message)
+    if payer == "choice":
+        buttons = client.messages[-1].reply_markup.inline_keyboard
+        choice = next(row[0].callback_data for row in buttons if row[0].text == "Ibrahim")
+        await handlers.callback(client, Query(client, -123, 11, choice))
+    state = await service.snapshot(gid)
+    (entry,) = state["expenses"]
+    expected_payer = a if payer == "self" else b
+    assert entry["payer_member_id"] == expected_payer["id"]
+    assert entry["logger_member_id"] == a["id"]
+    assert entry["description"] == "groceries"
+    for wallet_id in (a["wallet_id"], b["wallet_id"]):
+        assert sum(s["amount_minor"] for s in entry["shares"] if s["wallet_id"] == wallet_id) == (
+            45001 if wallet_id == expected_payer["wallet_id"] else 45000
+        )
+    assert state["group"]["split_mode"] == "person"
+    assert any(m.text.startswith("🛒") for m in client.messages)
+
+    # Editing the amount keeps the expense's wallet split.
+    edited = await service.edit_expense(gid, 11, entry["id"], {"amount_minor": 60000})
+    assert sum(s["amount_minor"] for s in edited["shares"] if s["wallet_id"] == b["wallet_id"]) == 30000
+    # The next ordinary expense still splits per person: the shared wallet pays 2/3.
+    await handlers.command(client, Message(client, -123, "/spent 900 groceries", message_id=11))
+    ordinary = (await service.snapshot(gid))["expenses"][-1]
+    assert sum(s["amount_minor"] for s in ordinary["shares"] if s["wallet_id"] == b["wallet_id"]) == 60000
+
+
+@pytest.mark.parametrize("command", ["/spent50", "/spentequal"])
+async def test_spent50_many_wallets_ignores_weights_and_rejects_invalid_commands(chat, household, command):
+    client, notifier, handlers = chat
+    service = notifier.service
+    group, people = household
+    gid, chat_id = group["id"], group["chat_id"]
+    await service.update_settings(gid, 11, {"weights": {str(people[0]["id"]): "0.5"}})
+    message = Message(client, chat_id, f"{command} 100 groceries", message_id=10)
+    await handlers.command(client, message)
+    state = await service.snapshot(gid)
+    (entry,) = state["expenses"]
+    assert [s["amount_minor"] for s in entry["shares"]] == [2500] * 4
+    await handlers.command(client, message)
+    assert "already been recorded" in client.messages[-1].text
+    await handlers.command(client, Message(client, chat_id, f"{command} 100", user_id=99, message_id=11))
+    assert "join this tab first" in client.messages[-1].text
+    for index, amount in enumerate(["", "0", "-10", "1.001"], start=12):
+        await handlers.command(client, Message(client, chat_id, f"{command} {amount}", message_id=index))
+    assert (await service.snapshot(gid))["expenses"] == state["expenses"]
+
+
 async def test_tab_command_replies_with_button_when_total_already_exists(chat, household):
     client, notifier, handlers = chat
     group, _ = household

@@ -31,6 +31,8 @@ async def run(client, settings):
                 BotCommand(command, description)
                 for command, description in [
                     ("spent", "Record a shared expense"),
+                    ("spent50", "Split equally by wallet (50/50 with two wallets)"),
+                    ("spentequal", "Split equally among all active wallets"),
                     ("paid", "Record a wallet payment"),
                     ("tab", "Show and pin the running total"),
                     ("damage", "A picture of who owes whom"),

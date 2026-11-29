@@ -20,8 +20,10 @@ log = logging.getLogger(__name__)
 HELP = (
     "KinTab tracks shared spending between wallets. Tap I'm in on the group welcome to join.\n\n"
     "/spent 450 groceries — you paid, split by the group default\n"
+    "/spentequal 450 groceries — equal per wallet (alias: /spent50)\n"
     "/spent 1200 electricity @sister — someone else paid\n"
     "Or reply to their message with /spent 1200 electricity.\n"
+    "/spentequal and /spent50 also accept a payer mention or reply.\n"
     "/paid 3000 [@recipient] — your wallet sent money\n"
     "/balance — your shared tab and payment steps\n"
     "/tab — running total and re-pin\n/leave — stop sharing new expenses; old debts remain\n"
@@ -188,8 +190,10 @@ class ChatHandlers:
                     None,
                 )
             explicit = parsed.username is not None or message.reply_to_message is not None
-            if command == "spent":
+            if command in {"spent", "spent50", "spentequal"}:
                 data = {"amount_minor": parsed.amount_minor, "description": parsed.description or "Expense"}
+                if command in {"spent50", "spentequal"}:
+                    data["split_mode"] = "wallet"
                 if explicit and not target:
                     choices = [(m["id"], m["name"]) for m in state["members"] if not m["left_at"]]
                     await self.choose(
@@ -549,6 +553,8 @@ def register_handlers(client, service, notifier):
                     "start",
                     "help",
                     "spent",
+                    "spent50",
+                    "spentequal",
                     "paid",
                     "tab",
                     "balance",

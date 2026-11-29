@@ -70,6 +70,8 @@ The server verifies Telegram's signed `initData` (maximum age one hour), verifie
 | Command | Action |
 | --- | --- |
 | `/spent 450 groceries` | You paid, using the group's default split |
+| `/spent50 450 groceries` | You paid, split equally by wallet (50/50 with two wallets) |
+| `/spentequal 450 groceries` | Alias for `/spent50`: split equally among all active wallets |
 | `/spent 1200 electricity @ibrahim` | Log another member as payer; the post mentions them |
 | Reply to a person's message with `/spent 1200 electricity` | Select a payer without a username |
 | `/paid 3000` | Your wallet paid; choose a recipient if ambiguous |
@@ -82,6 +84,8 @@ The server verifies Telegram's signed `initData` (maximum age one hour), verifie
 | `/help` | Usage |
 
 Start a private chat with the bot once before using `/export`, so Telegram permits DMs. Amounts accept `450`, `1,200` and `1200.50`; negative, zero, malformed and over-precision values are rejected. A single entry is limited to one trillion minor units.
+
+`/spentequal` (also available as `/spent50`) overrides the split for that expense only; it does not change the group's default. Each active wallet gets an equal share, regardless of how many people it contains or their weights. With more than two wallets, the expense is shared equally among all of them. Like `/spent`, it supports a payer mention or a reply to the payer's message. Any indivisible minor unit goes to the payer's wallet.
 
 `/balance` renders a PNG from the current ledger, using the group’s currency and debt mode. Shared spending excludes deleted expenses and all transfers; the amount to settle reflects opening balances, payments, and write-offs. The card shows up to six payments and six wallets, with full totals and a link to the remaining details in **Open tab**. It does not change balances or pins. The earlier `/damage` and `/owed` commands remain available as aliases.
 
