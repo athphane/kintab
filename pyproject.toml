@@ -4,8 +4,8 @@ version = "0.1.0"
 description = "Shared household tabs for Telegram"
 requires-python = ">=3.12"
 dependencies = [
-    "kurigram>=2.2.26,<3",
-    "TgCrypto-pyrofork>=1.2.8,<2",
+    "kurigram==2.2.27",
+    "kuricrypt==0.1.2",
     "aiohttp>=3.10,<4",
     "aiosqlite>=0.20,<1",
     "pillow>=11,<14",

@@ -16,7 +16,9 @@ frozenlist==1.8.0
     #   aiosignal
 idna==3.20
     # via yarl
-kurigram==2.2.26
+kuricrypt==0.1.2
+    # via kintab
+kurigram==2.2.27
     # via kintab
 multidict==7.1.0
     # via
@@ -32,8 +34,6 @@ pyaes==1.6.1
     # via kurigram
 python-socks==3.1.1
     # via kurigram
-tgcrypto-pyrofork==1.2.8
-    # via kintab
 typing-extensions==4.16.0 ; python_full_version < '3.13'
     # via
     #   aiohttp
